@@ -1,5 +1,5 @@
 {
-  "buildCommand": "npm run build -- --configuration production",
+  "buildCommand": "node prebuild.js && npm run build -- --configuration production",
   "outputDirectory": "dist/travel-app/browser",
   "rewrites": [
     { "source": "/(.*)", "destination": "/index.html" }
