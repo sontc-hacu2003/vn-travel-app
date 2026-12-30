@@ -2,10 +2,6 @@
   "buildCommand": "node prebuild.js && npm run build -- --configuration production",
   "outputDirectory": "dist/vn-travel-app/browser",
   "rewrites": [
-    {
-      "source": "/tp-api/:path*",
-      "destination": "https://api.travelpayouts.com/:path*"
-    },
     { "source": "/(.*)", "destination": "/index.html" }
   ]
 }
