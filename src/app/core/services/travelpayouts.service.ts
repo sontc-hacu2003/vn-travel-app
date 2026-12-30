@@ -41,9 +41,7 @@ function localTime(isoWithOffset: string, addMinutes = 0): string {
   return `${String(rh).padStart(2, '0')}:${String(rm).padStart(2, '0')}`;
 }
 
-const TP_BASE = environment.production
-  ? 'https://api.travelpayouts.com'
-  : '/tp-api';
+const TP_BASE = '/tp-api';
 
 @Injectable({ providedIn: 'root' })
 export class TravelpayoutsService {
