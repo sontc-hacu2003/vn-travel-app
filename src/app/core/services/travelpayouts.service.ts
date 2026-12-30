@@ -41,6 +41,10 @@ function localTime(isoWithOffset: string, addMinutes = 0): string {
   return `${String(rh).padStart(2, '0')}:${String(rm).padStart(2, '0')}`;
 }
 
+const TP_BASE = environment.production
+  ? 'https://api.travelpayouts.com'
+  : '/tp-api';
+
 @Injectable({ providedIn: 'root' })
 export class TravelpayoutsService {
   private readonly token = environment.travelpayouts.token;
@@ -54,7 +58,7 @@ export class TravelpayoutsService {
 
     const v3$ = this.http
       .get<{ success: boolean; data: TpV3Ticket[] }>(
-        '/tp-api/aviasales/v3/prices_for_dates',
+        `${TP_BASE}/aviasales/v3/prices_for_dates`,
         { params: new HttpParams()
             .set('origin', origin).set('destination', dest)
             .set('departure_at', date).set('one_way', 'true')
@@ -68,7 +72,7 @@ export class TravelpayoutsService {
 
     const matrix$ = this.http
       .get<{ data: TpMatrixEntry[] }>(
-        '/tp-api/v2/prices/month-matrix',
+        `${TP_BASE}/v2/prices/month-matrix`,
         { params: new HttpParams()
             .set('origin', origin).set('destination', dest)
             .set('month', month).set('currency', 'usd')
