@@ -41,27 +41,26 @@ function localTime(isoWithOffset: string, addMinutes = 0): string {
   return `${String(rh).padStart(2, '0')}:${String(rm).padStart(2, '0')}`;
 }
 
-const TP_BASE = '/api/tp';
+const FLIGHTS_API = '/api/flights';
 
 @Injectable({ providedIn: 'root' })
 export class TravelpayoutsService {
-  private readonly token = environment.travelpayouts.token;
-
   constructor(private http: HttpClient) {}
 
-  get isConfigured(): boolean { return !!this.token; }
+  get isConfigured(): boolean { return true; }
 
   searchFlights(origin: string, dest: string, date: string): Observable<FlightResult[]> {
     const month = date.substring(0, 7);
 
     const v3$ = this.http
       .get<{ success: boolean; data: TpV3Ticket[] }>(
-        `${TP_BASE}/aviasales/v3/prices_for_dates`,
+        FLIGHTS_API,
         { params: new HttpParams()
+            .set('endpoint', 'v3')
             .set('origin', origin).set('destination', dest)
             .set('departure_at', date).set('one_way', 'true')
             .set('currency', 'usd').set('limit', '10')
-            .set('sorting', 'price').set('token', this.token) }
+            .set('sorting', 'price') }
       )
       .pipe(
         map(res => (res?.data ?? []).map(t => this.mapV3(t))),
@@ -70,11 +69,11 @@ export class TravelpayoutsService {
 
     const matrix$ = this.http
       .get<{ data: TpMatrixEntry[] }>(
-        `${TP_BASE}/v2/prices/month-matrix`,
+        FLIGHTS_API,
         { params: new HttpParams()
+            .set('endpoint', 'matrix')
             .set('origin', origin).set('destination', dest)
-            .set('month', month).set('currency', 'usd')
-            .set('token', this.token) }
+            .set('month', month).set('currency', 'usd') }
       )
       .pipe(
         map(res => (res?.data ?? [])
