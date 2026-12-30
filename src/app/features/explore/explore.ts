@@ -38,21 +38,39 @@ const CATEGORIES: Array<{ id: PlaceCategory | 'all'; label: string }> = [
             <p class="loc-label">{{ locationLabel() }}</p>
           </div>
           <button class="locate-btn" (click)="locateMe()" [disabled]="locating()">
-            {{ locating() ? '⏳' : '📍' }}
+            @if (locating()) {
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" class="spin-icon">
+                <path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83"/>
+              </svg>
+            } @else {
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="12" cy="12" r="3"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3"/><circle cx="12" cy="12" r="9" stroke-dasharray="4 2"/>
+              </svg>
+            }
           </button>
         </div>
 
         <div class="search-bar" style="margin-top:14px">
-          <span class="search-icon">🔍</span>
+          <span class="search-icon">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--primary)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
+            </svg>
+          </span>
           <input
             type="text"
             placeholder="Tìm địa điểm, tỉnh thành..."
-            [(ngModel)]="searchQuery"
+            [value]="searchQuery()"
+            (input)="searchQuery.set($any($event.target).value)"
             (keyup.enter)="searchLocation()"
           />
-          @if (searchQuery) {
-            <button class="clear-btn" (click)="searchQuery = ''">✕</button>
+          @if (searchQuery()) {
+            <button class="clear-btn" (click)="searchQuery.set(''); clearSearch()">✕</button>
           }
+          <button class="go-btn" (click)="searchLocation()">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="9 18 15 12 9 6"/>
+            </svg>
+          </button>
         </div>
 
         <div class="scroll-row cat-row">
@@ -146,8 +164,9 @@ const CATEGORIES: Array<{ id: PlaceCategory | 'all'; label: string }> = [
     /* ── Header ─────────────────────────── */
     .explore-header {
       flex-shrink: 0;
-      background: var(--dark);
+      background: #0F1628;
       padding: 16px var(--spacing) 12px;
+      border-bottom: 1px solid rgba(255,255,255,0.07);
     }
 
     .header-top {
@@ -172,15 +191,21 @@ const CATEGORIES: Array<{ id: PlaceCategory | 'all'; label: string }> = [
     }
 
     .search-bar {
-      background: var(--dark-2);
-      border: 1px solid var(--dark-3);
+      background: rgba(255,255,255,0.08);
+      border: 1px solid rgba(255,255,255,0.12);
       input { color: #fff; &::placeholder { color: var(--gray-600); } }
       .search-icon { color: var(--primary); }
     }
 
     .clear-btn {
       background: none; border: none;
-      color: var(--gray-400); font-size: 14px; cursor: pointer; padding: 0 4px;
+      color: var(--gray-400); font-size: 14px; cursor: pointer; padding: 0 2px;
+    }
+    .go-btn {
+      background: var(--primary); border: none; border-radius: 50%;
+      width: 28px; height: 28px; flex-shrink: 0;
+      display: flex; align-items: center; justify-content: center;
+      cursor: pointer; color: #fff;
     }
 
     .cat-row { margin-top: 10px; padding-bottom: 2px; }
@@ -189,19 +214,20 @@ const CATEGORIES: Array<{ id: PlaceCategory | 'all'; label: string }> = [
     .map-wrap {
       flex: 0 0 220px;
       position: relative;
-      background: #e0e0e0;
+      background: var(--bg-card);
     }
 
     .map-el {
       width: 100%;
       height: 100%;
+      filter: invert(100%) hue-rotate(180deg) brightness(95%) contrast(85%);
     }
 
     .map-overlay {
       position: absolute; inset: 0;
       display: flex; flex-direction: column;
       align-items: center; justify-content: center; gap: 8px;
-      background: rgba(255,255,255,0.82);
+      background: rgba(13,15,24,0.82);
       font-size: 13px; color: var(--gray-700);
       pointer-events: none;
     }
@@ -215,12 +241,15 @@ const CATEGORIES: Array<{ id: PlaceCategory | 'all'; label: string }> = [
       animation: spin 0.8s linear infinite;
     }
     @keyframes spin { to { transform: rotate(360deg); } }
+    .spin-icon { animation: spin 1s linear infinite; }
 
     /* ── Bottom sheet ────────────────────── */
     .sheet {
       flex: 1;
       overflow-y: auto;
       -webkit-overflow-scrolling: touch;
+      scrollbar-width: none;
+      &::-webkit-scrollbar { display: none; }
       background: var(--bg);
       border-radius: 20px 20px 0 0;
       margin-top: -16px;
@@ -265,7 +294,7 @@ export class ExploreComponent implements OnInit, OnDestroy {
   @ViewChild('mapEl', { static: true }) mapEl!: ElementRef<HTMLDivElement>;
 
   categories = CATEGORIES;
-  searchQuery = '';
+  searchQuery = signal('');
   skeletons = [1, 2, 3, 4, 5];
 
   loading       = signal(false);
@@ -285,9 +314,10 @@ export class ExploreComponent implements OnInit, OnDestroy {
 
   filteredPlaces = computed(() => {
     const cat = this.activeCategory();
-    return cat === 'all'
-      ? this.places()
-      : this.places().filter(p => p.category === cat);
+    const q = this.searchQuery().trim().toLowerCase();
+    let list = cat === 'all' ? this.places() : this.places().filter(p => p.category === cat);
+    if (q) list = list.filter(p => p.name.toLowerCase().includes(q) || (p.address ?? '').toLowerCase().includes(q));
+    return list;
   });
 
   constructor(
@@ -404,9 +434,15 @@ export class ExploreComponent implements OnInit, OnDestroy {
     );
   }
 
+  clearSearch() {
+    // keep places, just reset filter — don't reload
+  }
+
   searchLocation() {
-    if (!this.searchQuery.trim()) return;
-    this.nominatimService.search(this.searchQuery).subscribe(results => {
+    const q = this.searchQuery().trim();
+    if (!q) return;
+    this.error.set('');
+    this.nominatimService.search(q).subscribe(results => {
       if (results.length > 0) {
         const { lat, lng, displayName } = results[0];
         this.currentLat = lat;

@@ -21,10 +21,13 @@ export class AmadeusService {
 
   constructor(private http: HttpClient) {}
 
+  get isConfigured(): boolean {
+    return !!this.cfg.clientId;
+  }
+
   searchFlights(params: FlightSearchParams): Observable<FlightOffer[]> {
     if (!this.cfg.clientId) {
-      // Delay 600ms để loading state hiển thị rõ ràng
-      return of(this.getMockFlights(params)).pipe(delay(600));
+      throw new Error('NO_API_KEY');
     }
     return this.getToken().pipe(
       switchMap(token => this.callFlightOffers(token, params)),

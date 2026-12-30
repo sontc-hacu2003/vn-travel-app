@@ -1,8 +1,7 @@
-import { Component, signal, computed } from '@angular/core';
+import { Component, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { BusRoute, BUS_PROVINCES, searchBuses } from '../../data/buses';
-
-type SortBy = 'price' | 'time' | 'rating';
+import { BUS_PROVINCES } from '../../data/buses';
+import { DatePickerComponent } from '../../shared/components/date-picker';
 
 const POPULAR_ROUTES = [
   { from: 'Hà Nội',          to: 'TP. Hồ Chí Minh', label: 'HN → TP.HCM',    emoji: '🚌' },
@@ -27,7 +26,7 @@ function todayPlusDays(days: number): string {
 @Component({
   selector: 'app-buses',
   standalone: true,
-  imports: [FormsModule],
+  imports: [FormsModule, DatePickerComponent],
   template: `
     <div class="screen">
 
@@ -36,9 +35,16 @@ function todayPlusDays(days: number): string {
         <div class="header-top">
           <div>
             <h2>Xe khách</h2>
-            <p class="subtitle">Các tuyến phổ biến • Giá tham khảo</p>
+            <p class="subtitle">Giá & giờ thực tế • Vexere</p>
           </div>
-          <span class="header-icon">🚌</span>
+          <span class="header-icon">
+            <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="rgba(255,255,255,0.9)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="1" y="3" width="15" height="13" rx="2"/>
+              <polygon points="16 8 20 8 23 11 23 16 16 16 16 8"/>
+              <circle cx="5.5" cy="18.5" r="2.5"/>
+              <circle cx="18.5" cy="18.5" r="2.5"/>
+            </svg>
+          </span>
         </div>
 
         <div class="search-card">
@@ -60,7 +66,11 @@ function todayPlusDays(days: number): string {
               }
             </div>
 
-            <button class="swap-btn" (click)="swapRoute()">⇄</button>
+            <button class="swap-btn" (click)="swapRoute()">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M7 16V4m0 0L4 7m3-3l3 3"/><path d="M17 8v12m0 0l3-3m-3 3l-3-3"/>
+              </svg>
+            </button>
 
             <div class="picker-wrap">
               <button class="location-pick" (click)="togglePicker('to')">
@@ -81,114 +91,27 @@ function todayPlusDays(days: number): string {
 
           <!-- Date row -->
           <div class="date-row">
-            <span class="pick-label">Ngày đi</span>
-            <input
-              type="date"
+            <app-date-picker
+              label="Ngày đi"
               [value]="departureDate()"
-              (change)="departureDate.set($any($event.target).value)"
-            />
+              [min]="minDate"
+              (valueChange)="departureDate.set($event)"
+            ></app-date-picker>
           </div>
 
-          <button class="search-btn" (click)="search()" [disabled]="loading()">
-            @if (loading()) { ⏳ Đang tìm... } @else { 🔍 Tìm xe }
+          <button class="search-btn" (click)="search()">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
+            </svg>
+            Tìm xe trên Vexere ↗
           </button>
         </div>
       </div>
 
       <div class="page-content">
 
-        <!-- Skeleton -->
-        @if (loading()) {
-          @for (s of [1,2,3]; track s) {
-            <div class="bus-card skel-card">
-              <div class="skel-row">
-                <div class="skeleton" style="width:120px;height:16px"></div>
-                <div class="skeleton" style="width:80px;height:20px"></div>
-              </div>
-              <div class="skeleton" style="height:48px;margin:12px 0;border-radius:8px"></div>
-              <div class="skel-row">
-                <div class="skeleton" style="width:60px;height:26px;border-radius:20px"></div>
-                <div class="skeleton" style="width:60px;height:26px;border-radius:20px"></div>
-                <div class="skeleton" style="width:60px;height:26px;border-radius:20px"></div>
-              </div>
-            </div>
-          }
-        }
-
-        <!-- Results -->
-        @if (hasSearched() && !loading()) {
-          @if (sortedResults().length > 0) {
-            <div class="result-header">
-              <span class="result-label">{{ resultLabel() }}</span>
-              <div class="sort-row">
-                <button class="chip" [class.active]="sortBy() === 'price'"  (click)="sortBy.set('price')">Giá thấp</button>
-                <button class="chip" [class.active]="sortBy() === 'time'"   (click)="sortBy.set('time')">Giờ sớm</button>
-                <button class="chip" [class.active]="sortBy() === 'rating'" (click)="sortBy.set('rating')">Đánh giá</button>
-              </div>
-            </div>
-
-            @for (bus of sortedResults(); track bus.id) {
-              <div class="bus-card">
-                <div class="card-top">
-                  <div class="operator-info">
-                    <span class="op-logo">{{ bus.operatorLogo }}</span>
-                    <div>
-                      <span class="op-name">{{ bus.operator }}</span>
-                      <span class="op-rating">{{ ratingStars(bus.rating) }} {{ bus.rating }}</span>
-                    </div>
-                  </div>
-                  <span class="price-tag">{{ formatPrice(bus.price) }}</span>
-                </div>
-
-                <div class="card-route">
-                  <div class="route-time">
-                    <span class="time-big">{{ bus.departureTime }}</span>
-                    <span class="city-small">{{ bus.from }}</span>
-                  </div>
-                  <div class="route-line">
-                    <span class="duration-label">{{ bus.duration }}</span>
-                    <div class="line-track">
-                      <div class="line-dot"></div>
-                      <div class="line-bar"></div>
-                      <span class="bus-icon-inline">🚌</span>
-                      <div class="line-bar"></div>
-                      <div class="line-dot"></div>
-                    </div>
-                    <span class="bus-type-label">{{ bus.busType }}</span>
-                  </div>
-                  <div class="route-time" style="text-align:right">
-                    <span class="time-big">{{ bus.arrivalTime }}</span>
-                    <span class="city-small">{{ bus.to }}</span>
-                  </div>
-                </div>
-
-                <div class="card-tags">
-                  @for (a of bus.amenities; track a) {
-                    <span class="amenity-chip">{{ amenityIcon(a) }} {{ amenityLabel(a) }}</span>
-                  }
-                </div>
-
-                <div class="card-footer">
-                  <span class="seats-label" [class.seats-low]="bus.seats <= 5" [class.seats-ok]="bus.seats > 5">
-                    {{ bus.seats <= 5 ? '🔴' : '🟢' }} Còn {{ bus.seats }} chỗ
-                  </span>
-                  <a class="book-btn" [href]="bus.bookingUrl" target="_blank" rel="noopener">Đặt vé</a>
-                </div>
-              </div>
-            }
-          } @else {
-            <div class="empty-state">
-              <span>🚌</span>
-              <h3>Không tìm thấy chuyến xe</h3>
-              <p>Thử chọn tuyến đường khác hoặc ngày khác</p>
-              <button class="btn" (click)="hasSearched.set(false)">Quay lại</button>
-            </div>
-          }
-        }
-
-        <!-- Default: popular + tips -->
-        @if (!hasSearched() && !loading()) {
-          <div class="popular-section">
+        <!-- Popular + tips -->
+        <div class="popular-section">
             <h3 class="section-title">Tuyến phổ biến</h3>
             <div class="popular-grid">
               @for (r of popularRoutes; track r.label) {
@@ -209,14 +132,13 @@ function todayPlusDays(days: number): string {
               </div>
             }
           </div>
-        }
 
       </div>
     </div>
   `,
   styles: [`
     .buses-header {
-      background: linear-gradient(160deg, #FF385C 0%, #E0314F 100%);
+      background: linear-gradient(160deg, #0F1628 0%, #131726 100%);
       padding: 20px var(--spacing) 24px;
       padding-top: calc(20px + env(safe-area-inset-top));
       flex-shrink: 0;
@@ -230,10 +152,11 @@ function todayPlusDays(days: number): string {
     .header-icon { font-size: 32px; }
 
     .search-card {
-      background: #fff;
+      background: var(--bg-card);
       border-radius: var(--radius-lg);
       padding: 16px;
       box-shadow: var(--shadow-lg);
+      border: 1px solid rgba(255,255,255,0.08);
       display: flex; flex-direction: column; gap: 10px;
     }
 
@@ -259,7 +182,7 @@ function todayPlusDays(days: number): string {
 
     .province-dropdown {
       position: absolute; top: calc(100% + 4px); left: 0; right: 0;
-      background: #fff; border: 1px solid var(--gray-200);
+      background: var(--bg-card-2); border: 1px solid rgba(255,255,255,0.08);
       border-radius: var(--radius-md); z-index: 50;
       max-height: 200px; overflow-y: auto; box-shadow: var(--shadow-lg);
     }
@@ -267,103 +190,32 @@ function todayPlusDays(days: number): string {
       width: 100%; background: none; border: none;
       padding: 10px 14px; text-align: left;
       color: var(--gray-700); font-size: 13px; cursor: pointer;
-      font-family: 'Be Vietnam Pro', sans-serif;
-      border-bottom: 1px solid var(--gray-200);
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      border-bottom: 1px solid rgba(255,255,255,0.06);
       &:last-child { border-bottom: none; }
-      &:hover { background: var(--gray-100); color: var(--gray-900); }
-      &.active { background: var(--gray-100); color: var(--primary); font-weight: 700; }
+      &:hover { background: var(--bg-card); color: var(--gray-900); }
+      &.active { background: var(--bg-card); color: var(--primary); font-weight: 700; }
     }
 
     .swap-btn {
       flex: 0 0 36px; height: 36px; margin-top: 2px;
       background: var(--primary); border: none; border-radius: var(--radius-md);
-      color: #fff; font-size: 18px; cursor: pointer;
+      color: #fff; cursor: pointer;
       display: flex; align-items: center; justify-content: center;
-      font-family: monospace;
     }
 
     .date-row {
-      background: var(--gray-100); border: 1.5px solid var(--gray-200); border-radius: var(--radius-md); padding: 10px 12px;
-      display: flex; flex-direction: column; gap: 4px;
-      input {
-        background: transparent; border: none; color: var(--gray-900);
-        font-size: 14px; font-weight: 700;
-        font-family: 'Be Vietnam Pro', sans-serif;
-        width: 100%; outline: none; cursor: pointer;
-      }
+      background: var(--gray-100); border: 1.5px solid var(--gray-200);
+      border-radius: var(--radius-md); padding: 10px 12px;
     }
 
     .search-btn {
       background: var(--primary); color: #fff; border: none;
       border-radius: var(--radius-md); padding: 13px;
       font-size: 15px; font-weight: 700;
-      font-family: 'Be Vietnam Pro', sans-serif; cursor: pointer;
+      font-family: 'Plus Jakarta Sans', sans-serif; cursor: pointer;
+      display: flex; align-items: center; justify-content: center; gap: 8px;
       &:disabled { opacity: 0.6; cursor: not-allowed; }
-    }
-
-    .result-header { margin-bottom: 12px; }
-    .result-label { display: block; font-size: 14px; font-weight: 700; color: var(--gray-700); margin-bottom: 10px; }
-    .sort-row { display: flex; gap: 8px; }
-
-    .bus-card {
-      background: #fff; border-radius: var(--radius-lg);
-      padding: 16px; margin-bottom: 12px;
-      box-shadow: var(--shadow-sm); border: 1px solid var(--gray-200);
-    }
-    .skel-card { display: flex; flex-direction: column; gap: 12px; }
-    .skel-row  { display: flex; justify-content: space-between; align-items: center; }
-
-    .card-top {
-      display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 14px;
-    }
-    .operator-info { display: flex; align-items: center; gap: 8px; }
-    .op-logo { font-size: 22px; }
-    .op-name  { display: block; font-size: 14px; font-weight: 700; color: var(--gray-900); }
-    .op-rating { display: block; font-size: 11px; color: var(--gray-600); margin-top: 2px; }
-    .price-tag { font-size: 18px; font-weight: 800; color: var(--primary); }
-
-    .card-route { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; }
-    .route-time { flex: 0 0 auto; text-align: center; min-width: 52px; }
-    .time-big { display: block; font-size: 18px; font-weight: 800; color: var(--gray-900); }
-    .city-small {
-      display: block; font-size: 10px; color: var(--gray-400); margin-top: 2px;
-      white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 60px;
-    }
-    .route-line { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 2px; }
-    .duration-label { font-size: 11px; color: var(--gray-600); font-weight: 600; }
-    .line-track { display: flex; align-items: center; width: 100%; gap: 2px; }
-    .line-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--gray-400); flex-shrink: 0; }
-    .line-bar { flex: 1; height: 1px; background: var(--gray-200); }
-    .bus-icon-inline { font-size: 16px; }
-    .bus-type-label { font-size: 10px; color: var(--primary); font-weight: 600; }
-
-    .card-tags { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
-    .amenity-chip {
-      background: var(--gray-100); color: var(--gray-700);
-      padding: 4px 10px; border-radius: var(--radius-full);
-      font-size: 11px; font-weight: 600;
-    }
-
-    .card-footer {
-      display: flex; justify-content: space-between; align-items: center;
-      padding-top: 10px; border-top: 1px solid var(--gray-200);
-    }
-    .seats-label { font-size: 12px; font-weight: 600; }
-    .seats-low { color: var(--error); }
-    .seats-ok  { color: var(--success); }
-    .book-btn {
-      background: var(--primary); color: #fff; border: none;
-      border-radius: var(--radius-md); padding: 8px 20px;
-      font-size: 13px; font-weight: 700; cursor: pointer;
-      text-decoration: none; font-family: 'Be Vietnam Pro', sans-serif;
-    }
-
-    .empty-state {
-      display: flex; flex-direction: column; align-items: center;
-      gap: 10px; padding: 48px 20px; text-align: center;
-      span { font-size: 48px; }
-      h3 { color: var(--gray-900); font-size: 18px; }
-      p  { color: var(--gray-600); font-size: 14px; }
     }
 
     .section-title { font-size: 16px; font-weight: 700; color: var(--gray-900); margin-bottom: 12px; }
@@ -374,7 +226,7 @@ function todayPlusDays(days: number): string {
       border-radius: var(--radius-md); padding: 14px 12px;
       display: flex; align-items: center; gap: 8px;
       cursor: pointer; text-align: left;
-      font-family: 'Be Vietnam Pro', sans-serif;
+      font-family: 'Plus Jakarta Sans', sans-serif;
       &:active { opacity: 0.85; }
     }
     .pop-emoji { font-size: 20px; }
@@ -398,24 +250,9 @@ export class BusesComponent {
   fromCity       = signal('Hà Nội');
   toCity         = signal('TP. Hồ Chí Minh');
   departureDate  = signal(todayPlusDays(1));
-  results        = signal<BusRoute[]>([]);
-  loading        = signal(false);
-  hasSearched    = signal(false);
-  sortBy         = signal<SortBy>('price');
+  minDate        = todayPlusDays(0);
   showFromPicker = signal(false);
   showToPicker   = signal(false);
-
-  sortedResults = computed(() => {
-    const list = [...this.results()];
-    if (this.sortBy() === 'price')  return list.sort((a, b) => a.price - b.price);
-    if (this.sortBy() === 'time')   return list.sort((a, b) => a.departureTime.localeCompare(b.departureTime));
-    if (this.sortBy() === 'rating') return list.sort((a, b) => b.rating - a.rating);
-    return list;
-  });
-
-  resultLabel = computed(() =>
-    `${this.results().length} chuyến xe · ${this.formatDate(this.departureDate())}`
-  );
 
   swapRoute() {
     const tmp = this.fromCity();
@@ -444,47 +281,38 @@ export class BusesComponent {
   }
 
   search() {
-    this.results.set([]);
-    this.loading.set(true);
-    this.hasSearched.set(true);
     this.showFromPicker.set(false);
     this.showToPicker.set(false);
-
-    setTimeout(() => {
-      this.results.set(searchBuses(this.fromCity(), this.toCity(), this.departureDate()));
-      this.loading.set(false);
-    }, 400);
+    window.open(this.vexereSearchUrl(), '_blank', 'noopener');
   }
 
   quickSearch(from: string, to: string) {
     this.fromCity.set(from);
     this.toCity.set(to);
-    this.search();
+    window.open(this.vexereSearchUrl(), '_blank', 'noopener');
   }
 
-  formatPrice(n: number): string {
-    return n.toLocaleString('vi-VN') + 'đ';
-  }
-
-  formatDate(d: string): string {
-    const date = new Date(d + 'T00:00:00');
-    const days = ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'];
-    return `${days[date.getDay()]}, ${date.getDate()}/${date.getMonth() + 1}/${date.getFullYear()}`;
-  }
-
-  ratingStars(r: number): string {
-    return '⭐'.repeat(Math.round(r));
-  }
-
-  seatsClass(n: number): string {
-    return n <= 5 ? 'seats-low' : 'seats-ok';
-  }
-
-  amenityIcon(a: string): string {
-    return ({ wifi: '📶', ac: '❄️', usb: '🔌', meal: '🍱' } as Record<string,string>)[a] ?? '•';
-  }
-
-  amenityLabel(a: string): string {
-    return ({ wifi: 'WiFi', ac: 'AC', usb: 'USB', meal: 'Suất ăn' } as Record<string,string>)[a] ?? a;
+  vexereSearchUrl(): string {
+    // Format: tu-{fromSlug}-di-{toSlug}-{fromId}t{toId}.html?date=DD-MM-YYYY&lt=1
+    const slugMap: Record<string, { slug: string; id: number }> = {
+      'Hà Nội':          { slug: 'ha-noi',             id: 124   },
+      'TP. Hồ Chí Minh': { slug: 'sai-gon',            id: 129   },
+      'Đà Nẵng':         { slug: 'da-nang',             id: 115   },
+      'Đà Lạt':          { slug: 'da-lat-lam-dong',     id: 23991 },
+      'Nha Trang':       { slug: 'nha-trang-khanh-hoa', id: 23591 },
+      'Cần Thơ':         { slug: 'can-tho',             id: 113   },
+      'Sapa':            { slug: 'sa-pa-lao-cai',        id: 24241 },
+      'Hạ Long':         { slug: 'ha-long-quang-ninh',  id: 2554  },
+      'Mũi Né':          { slug: 'mui-ne-binh-thuan',   id: 27071 },
+      'Huế':             { slug: 'hue-thua-thien-hue',  id: 2647  },
+      'Hội An':          { slug: 'hoi-an-quang-nam',    id: 2522  },
+      'Phú Quốc':        { slug: 'phu-quoc-kien-giang', id: 2715  },
+    };
+    const from = slugMap[this.fromCity()] ?? slugMap['Hà Nội'];
+    const to   = slugMap[this.toCity()]   ?? slugMap['TP. Hồ Chí Minh'];
+    // Convert YYYY-MM-DD → DD-MM-YYYY
+    const [y, m, d] = this.departureDate().split('-');
+    const date = `${d}-${m}-${y}`;
+    return `https://vexere.com/vi-VN/ve-xe-khach-tu-${from.slug}-di-${to.slug}-${from.id}t${to.id}.html?date=${date}&lt=1`;
   }
 }

@@ -31,7 +31,6 @@ import { getProvince } from '../../../data/provinces';
           <div class="quick-actions">
             <a
               class="action-btn"
-              [href]="exploreUrl(p)"
               routerLink="/explore"
               [queryParams]="{ lat: p.lat, lng: p.lng, name: p.name }"
             >
@@ -277,7 +276,7 @@ import { getProvince } from '../../../data/provinces';
       color: var(--primary);
       cursor: pointer;
       font-weight: 600;
-      font-family: 'Be Vietnam Pro', sans-serif;
+      font-family: 'Plus Jakarta Sans', sans-serif;
     }
   `]
 })
@@ -297,7 +296,5 @@ export class ProvinceDetailComponent implements OnInit {
     return { north: 'Miền Bắc', central: 'Miền Trung', south: 'Miền Nam' }[r] ?? '';
   }
 
-  exploreUrl(p: Province) {
-    return `/explore?lat=${p.lat}&lng=${p.lng}`;
-  }
+
 }

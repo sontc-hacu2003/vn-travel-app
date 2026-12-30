@@ -150,7 +150,13 @@ function todayPlus(days: number): string {
         <div class="page-content">
           @if (trips().length === 0) {
             <div class="empty-state">
-              <span>🗺️</span>
+              <span class="empty-svg-icon">
+                <svg width="56" height="56" viewBox="0 0 24 24" fill="none" stroke="var(--gray-400)" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round">
+                  <polygon points="1 6 1 22 8 18 16 22 23 18 23 2 16 6 8 2 1 6"/>
+                  <line x1="8" y1="2" x2="8" y2="18"/>
+                  <line x1="16" y1="6" x2="16" y2="22"/>
+                </svg>
+              </span>
               <h3>Chưa có chuyến đi nào</h3>
               <p>Bắt đầu lên kế hoạch cho chuyến du lịch đầu tiên của bạn</p>
               <button class="btn" (click)="showCreateModal.set(true)">Tạo chuyến đi</button>
@@ -166,11 +172,18 @@ function todayPlus(days: number): string {
                     <h4>{{ trip.name }}</h4>
                     <p class="trip-dest">{{ trip.destination }}</p>
                     <div class="trip-meta">
-                      <span>📅 {{ formatDateRange(trip) }}</span>
+                      <span>
+                        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-1px;margin-right:3px">
+                          <rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/>
+                        </svg>{{ formatDateRange(trip) }}</span>
                       <span class="trip-dur">{{ tripDuration(trip) }}</span>
                     </div>
                   </div>
-                  <button class="delete-btn" (click)="deleteTrip(trip.id, $event)">🗑️</button>
+                  <button class="delete-btn" (click)="deleteTrip(trip.id, $event)">
+                    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                      <polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 01-2 2H8a2 2 0 01-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4h6v2"/>
+                    </svg>
+                  </button>
                 </div>
               }
             </div>
@@ -222,11 +235,12 @@ function todayPlus(days: number): string {
   `,
   styles: [`
     .planner-header {
-      background: linear-gradient(160deg, #FF385C 0%, #E0314F 100%);
+      background: linear-gradient(160deg, #0F1628 0%, #131726 100%);
       padding: 20px var(--spacing) 16px;
       padding-top: calc(20px + env(safe-area-inset-top));
       display: flex; align-items: flex-start; justify-content: space-between;
       flex-shrink: 0;
+      border-bottom: 1px solid rgba(255,255,255,0.07);
     }
     .planner-header h2 { color: #fff; font-size: 22px; margin-bottom: 2px; }
     .trip-count { color: rgba(255,255,255,0.75); font-size: 12px; }
@@ -242,7 +256,7 @@ function todayPlus(days: number): string {
 
     .trip-card {
       display: flex; align-items: center; gap: 12px;
-      background: #fff; border-radius: var(--radius-lg);
+      background: var(--bg-card); border-radius: var(--radius-lg);
       box-shadow: var(--shadow-sm); overflow: hidden;
       cursor: pointer; border: 1px solid var(--gray-200);
     }
@@ -272,16 +286,17 @@ function todayPlus(days: number): string {
       display: flex; flex-direction: column; align-items: center;
       gap: 10px; padding: 60px 20px; text-align: center;
     }
-    .empty-state span { font-size: 56px; }
+    .empty-svg-icon { display: flex; align-items: center; justify-content: center; }
     .empty-state h3 { font-size: 18px; }
     .empty-state p { font-size: 13px; color: var(--gray-600); max-width: 220px; line-height: 1.5; }
 
     .detail-header {
-      background: linear-gradient(160deg, #FF385C 0%, #E0314F 100%);
+      background: linear-gradient(160deg, #0F1628 0%, #131726 100%);
       padding: 16px var(--spacing) 14px;
       padding-top: calc(16px + env(safe-area-inset-top));
       display: flex; align-items: center; gap: 10px;
       flex-shrink: 0;
+      border-bottom: 1px solid rgba(255,255,255,0.07);
     }
     .back-btn {
       background: rgba(255,255,255,0.2); border: none; color: #fff;
@@ -301,7 +316,7 @@ function todayPlus(days: number): string {
       background: rgba(255,255,255,0.2); color: #fff;
       border: none; border-radius: var(--radius-md);
       padding: 8px 14px; font-size: 13px; font-weight: 700;
-      cursor: pointer; font-family: 'Be Vietnam Pro', sans-serif;
+      cursor: pointer; font-family: 'Plus Jakarta Sans', sans-serif;
     }
     .add-btn-sm {
       flex-shrink: 0; width: 34px; height: 34px;
@@ -311,7 +326,7 @@ function todayPlus(days: number): string {
     }
 
     .day-tabs-wrap {
-      background: #FF385C; border-bottom: 1px solid rgba(255,255,255,0.15);
+      background: #0F1628; border-bottom: 1px solid rgba(255,255,255,0.08);
       flex-shrink: 0;
     }
     .day-tabs {
@@ -346,10 +361,10 @@ function todayPlus(days: number): string {
     }
     .dot {
       flex: 0 0 10px; height: 10px; border-radius: 50%; margin-top: 4px;
-      box-shadow: 0 0 0 3px #fff, 0 0 0 4px var(--gray-200);
+      box-shadow: 0 0 0 3px var(--bg), 0 0 0 4px var(--gray-200);
     }
     .item-card {
-      flex: 1; background: #fff; border-radius: var(--radius-md);
+      flex: 1; background: var(--bg-card); border-radius: var(--radius-md);
       border: 1px solid var(--gray-200); padding: 10px 12px;
       box-shadow: var(--shadow-sm);
     }
@@ -374,14 +389,15 @@ function todayPlus(days: number): string {
     }
     .modal-sheet {
       position: fixed; bottom: 0; left: 50%; transform: translateX(-50%);
-      width: 100%; max-width: 430px; background: #fff;
+      width: 100%; max-width: 430px; background: var(--bg-card);
       border-radius: 20px 20px 0 0; z-index: 201;
       max-height: 85dvh; overflow-y: auto;
       padding-bottom: calc(var(--bottom-nav-h) + env(safe-area-inset-bottom));
+      border-top: 1px solid rgba(255,255,255,0.08);
     }
     .modal-head {
       display: flex; align-items: center; justify-content: space-between;
-      padding: 16px var(--spacing) 12px; border-bottom: 1px solid var(--gray-100);
+      padding: 16px var(--spacing) 12px; border-bottom: 1px solid var(--gray-200);
     }
     .modal-head h3 { font-size: 16px; }
     .modal-close {
@@ -395,11 +411,11 @@ function todayPlus(days: number): string {
     .form-input {
       width: 100%; padding: 10px 12px;
       border: 1.5px solid var(--gray-200); border-radius: var(--radius-md);
-      font-size: 14px; font-family: 'Be Vietnam Pro', sans-serif;
+      font-size: 14px; font-family: 'Plus Jakarta Sans', sans-serif;
       outline: none; background: var(--gray-100);
       box-sizing: border-box;
     }
-    .form-input:focus { border-color: var(--primary); background: #fff; }
+    .form-input:focus { border-color: var(--primary); background: var(--bg-card-2); }
     textarea.form-input { resize: vertical; min-height: 60px; }
 
     .emoji-picker { display: flex; flex-wrap: wrap; gap: 8px; }
@@ -417,7 +433,7 @@ function todayPlus(days: number): string {
     .btn {
       padding: 13px 24px; background: var(--primary); color: #fff;
       border: none; border-radius: var(--radius-lg); font-size: 15px;
-      font-weight: 700; cursor: pointer; font-family: 'Be Vietnam Pro', sans-serif;
+      font-weight: 700; cursor: pointer; font-family: 'Plus Jakarta Sans', sans-serif;
     }
     .btn-full { width: 100%; }
   `],

@@ -63,14 +63,14 @@ import { RouterLink, RouterLinkActive } from '@angular/router';
       width: 100%;
       max-width: 430px;
       height: var(--bottom-nav-h);
-      background: #fff;
-      border-top: 1px solid var(--gray-200);
+      background: #131726;
+      border-top: 1px solid rgba(255,255,255,0.07);
       display: flex;
       align-items: stretch;
       justify-content: space-around;
       padding-bottom: env(safe-area-inset-bottom);
       z-index: 100;
-      box-shadow: 0 -1px 12px rgba(0,0,0,0.06);
+      box-shadow: 0 -4px 24px rgba(0,0,0,0.4);
     }
 
     .nav-item {
@@ -78,9 +78,9 @@ import { RouterLink, RouterLinkActive } from '@angular/router';
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      gap: 3px;
+      gap: 4px;
       text-decoration: none;
-      color: var(--gray-400);
+      color: #4A506A;
       flex: 1;
       padding: 8px 0 6px;
       transition: color 0.2s;
@@ -97,13 +97,13 @@ import { RouterLink, RouterLinkActive } from '@angular/router';
         &::after {
           content: '';
           position: absolute;
-          bottom: 4px;
+          top: 0;
           left: 50%;
           transform: translateX(-50%);
-          width: 4px;
-          height: 4px;
+          width: 24px;
+          height: 2px;
           background: var(--primary);
-          border-radius: 50%;
+          border-radius: 0 0 2px 2px;
         }
       }
     }

@@ -1,40 +1,49 @@
-@import url('https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@300;400;500;600;700;800&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap');
 
 :root {
-  --primary:        #FF385C;
-  --primary-dark:   #E0314F;
-  --primary-light:  #FFF0F3;
+  /* ── Accent ── */
+  --primary:        #3B7EF6;
+  --primary-dark:   #2865E0;
+  --primary-light:  rgba(59,126,246,0.15);
 
-  --dark:           #222222;
-  --dark-2:         #2C2C2E;
-  --dark-3:         #3A3A3C;
+  /* ── Neutrals (dark-theme inverted) ── */
+  --dark:           #FFFFFF;
+  --dark-2:         #C4C9DC;
+  --dark-3:         #8A8FA8;
 
-  --gray-900:       #222222;
-  --gray-700:       #484848;
-  --gray-600:       #717171;
-  --gray-400:       #B0B0B0;
-  --gray-200:       #EBEBEB;
-  --gray-100:       #F7F7F7;
+  --gray-900:       #FFFFFF;
+  --gray-700:       #C4C9DC;
+  --gray-600:       #8A8FA8;
+  --gray-400:       #4A506A;
+  --gray-200:       rgba(255,255,255,0.09);
+  --gray-100:       #1E2338;
 
-  --success:        #34C759;
-  --warning:        #FF9500;
-  --error:          #FF3B30;
+  /* ── Semantic ── */
+  --success:        #00C07B;
+  --warning:        #FF9C00;
+  --error:          #FF4D4D;
 
-  --bg:             #FFFFFF;
-  --bg-screen:      #F7F7F7;
+  /* ── Surfaces ── */
+  --bg:             #131726;
+  --bg-screen:      #0A0D14;
+  --bg-card:        #1A1E2E;
+  --bg-card-2:      #232840;
 
+  /* ── Radii ── */
   --radius-sm:      8px;
   --radius-md:      12px;
   --radius-lg:      16px;
   --radius-xl:      24px;
   --radius-full:    9999px;
 
+  /* ── Spacing ── */
   --spacing:        16px;
   --bottom-nav-h:   64px;
 
-  --shadow-sm:  0 1px 4px rgba(0,0,0,0.08);
-  --shadow-md:  0 4px 16px rgba(0,0,0,0.12);
-  --shadow-lg:  0 8px 32px rgba(0,0,0,0.16);
+  /* ── Shadows (deep dark) ── */
+  --shadow-sm:  0 1px 8px rgba(0,0,0,0.35);
+  --shadow-md:  0 4px 24px rgba(0,0,0,0.45);
+  --shadow-lg:  0 8px 40px rgba(0,0,0,0.55);
 }
 
 *, *::before, *::after {
@@ -45,7 +54,7 @@
 
 html, body {
   height: 100%;
-  font-family: 'Be Vietnam Pro', sans-serif;
+  font-family: 'Plus Jakarta Sans', sans-serif;
   font-size: 16px;
   color: var(--gray-900);
   background: var(--bg-screen);
@@ -75,6 +84,8 @@ html, body {
   padding: var(--spacing);
   padding-bottom: calc(var(--bottom-nav-h) + env(safe-area-inset-bottom) + var(--spacing));
   -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+  &::-webkit-scrollbar { display: none; }
 }
 
 // Typography
@@ -91,7 +102,7 @@ h4 { font-size: 15px; font-weight: 600; }
   gap: 8px;
   padding: 14px 24px;
   border-radius: var(--radius-full);
-  font-family: 'Be Vietnam Pro', sans-serif;
+  font-family: 'Plus Jakarta Sans', sans-serif;
   font-size: 15px;
   font-weight: 700;
   border: none;
@@ -105,33 +116,35 @@ h4 { font-size: 15px; font-weight: 600; }
   &:disabled { opacity: 0.45; cursor: not-allowed; }
 
   &-primary { background: var(--primary); color: #fff; }
-  &-dark    { background: var(--dark); color: #fff; }
+  &-dark    { background: var(--bg-card-2); color: #fff; }
   &-outline { background: transparent; color: var(--primary); border: 2px solid var(--primary); }
-  &-ghost   { background: var(--gray-100); color: var(--gray-900); }
+  &-ghost   { background: var(--bg-card); color: var(--gray-700); }
 }
 
-// Airbnb-style search bar (used inside red header)
+// Search bar dùng trên nền ảnh header
 .search-bar {
   display: flex;
   align-items: center;
   gap: 10px;
-  background: rgba(255,255,255,0.18);
+  background: rgba(255,255,255,0.22);
   border-radius: var(--radius-full);
-  padding: 10px 16px;
-  border: 1px solid rgba(255,255,255,0.35);
+  padding: 11px 16px;
+  border: 1px solid rgba(255,255,255,0.4);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
 
   input {
     flex: 1;
     border: none;
     outline: none;
-    font-family: 'Be Vietnam Pro', sans-serif;
+    font-family: 'Plus Jakarta Sans', sans-serif;
     font-size: 14px;
-    color: rgba(255,255,255,0.95);
+    color: #fff;
     background: transparent;
-    &::placeholder { color: rgba(255,255,255,0.65); }
+    &::placeholder { color: rgba(255,255,255,0.7); }
   }
 
-  .search-icon { color: rgba(255,255,255,0.8); font-size: 16px; }
+  .search-icon { color: rgba(255,255,255,0.85); font-size: 16px; }
 
   .filter-btn {
     background: rgba(255,255,255,0.25);
@@ -160,8 +173,8 @@ h4 { font-size: 15px; font-weight: 600; }
 
   &-primary { background: var(--primary); color: #fff; }
   &-light   { background: var(--primary-light); color: var(--primary); }
-  &-dark    { background: var(--dark); color: #fff; }
-  &-success { background: #E8F8EE; color: var(--success); }
+  &-dark    { background: var(--bg-card-2); color: var(--gray-700); }
+  &-success { background: rgba(0,192,123,0.15); color: var(--success); }
 }
 
 // Star rating
@@ -172,7 +185,19 @@ h4 { font-size: 15px; font-weight: 600; }
   font-size: 12px;
   font-weight: 700;
   color: var(--gray-900);
-  &::before { content: '★'; color: #FF9500; }
+  &::before {
+    content: '';
+    display: inline-block;
+    width: 12px;
+    height: 12px;
+    background: #FF9C00;
+    clip-path: polygon(50% 0%, 61% 35%, 98% 35%, 68% 57%, 79% 91%, 50% 70%, 21% 91%, 32% 57%, 2% 35%, 39% 35%);
+  }
+}
+
+@keyframes spin {
+  from { transform: rotate(0deg); }
+  to   { transform: rotate(360deg); }
 }
 
 // Section header row
@@ -194,7 +219,7 @@ h4 { font-size: 15px; font-weight: 600; }
 
 // Skeleton animation
 .skeleton {
-  background: linear-gradient(90deg, var(--gray-200) 25%, var(--gray-100) 50%, var(--gray-200) 75%);
+  background: linear-gradient(90deg, var(--bg-card) 25%, var(--bg-card-2) 50%, var(--bg-card) 75%);
   background-size: 200% 100%;
   animation: skeleton-loading 1.5s infinite;
   border-radius: var(--radius-md);
@@ -205,7 +230,7 @@ h4 { font-size: 15px; font-weight: 600; }
   100% { background-position: -200% 0; }
 }
 
-// Leaflet marker
+// Leaflet marker — invert back since map uses CSS dark filter
 .custom-marker {
   width: 36px;
   height: 36px;
@@ -219,6 +244,7 @@ h4 { font-size: 15px; font-weight: 600; }
   box-shadow: 0 2px 8px rgba(0,0,0,0.3);
   cursor: pointer;
   transition: transform 0.15s;
+  filter: invert(100%) hue-rotate(180deg);
   &:hover { transform: scale(1.15); }
 }
 
@@ -232,7 +258,7 @@ h4 { font-size: 15px; font-weight: 600; }
   &::-webkit-scrollbar { display: none; }
 }
 
-// Chip — Airbnb style: border outline, BLACK active (not red)
+// Chip — dark theme
 .chip {
   flex: 0 0 auto;
   padding: 7px 16px;
@@ -240,22 +266,22 @@ h4 { font-size: 15px; font-weight: 600; }
   font-size: 13px;
   font-weight: 600;
   border: 1.5px solid var(--gray-200);
-  background: var(--bg);
-  color: var(--gray-700);
+  background: var(--bg-card);
+  color: var(--gray-600);
   cursor: pointer;
   transition: all 0.18s;
-  font-family: 'Be Vietnam Pro', sans-serif;
+  font-family: 'Plus Jakarta Sans', sans-serif;
   white-space: nowrap;
 
   &.active {
-    background: var(--dark);
+    background: var(--primary);
     color: #fff;
-    border-color: var(--dark);
+    border-color: var(--primary);
   }
 
   &:hover:not(.active) {
-    border-color: var(--gray-700);
-    color: var(--gray-900);
+    border-color: rgba(255,255,255,0.2);
+    color: var(--gray-700);
   }
 }
 
@@ -274,12 +300,13 @@ h4 { font-size: 15px; font-weight: 600; }
   transform: translateX(-50%);
   width: 100%;
   max-width: 430px;
-  background: #fff;
+  background: var(--bg-card);
   border-radius: 20px 20px 0 0;
   z-index: 201;
   max-height: 85dvh;
   overflow-y: auto;
   padding-bottom: calc(var(--bottom-nav-h) + env(safe-area-inset-bottom));
+  border-top: 1px solid var(--gray-200);
 }
 
 // Form input
@@ -289,14 +316,14 @@ h4 { font-size: 15px; font-weight: 600; }
   border: 1.5px solid var(--gray-200);
   border-radius: var(--radius-md);
   font-size: 15px;
-  font-family: 'Be Vietnam Pro', sans-serif;
+  font-family: 'Plus Jakarta Sans', sans-serif;
   outline: none;
-  background: var(--gray-100);
+  background: var(--bg-card);
   color: var(--gray-900);
   box-sizing: border-box;
   transition: border-color 0.2s;
 
-  &:focus { border-color: var(--primary); background: #fff; }
+  &:focus { border-color: var(--primary); background: var(--bg-card-2); }
 }
 
 // Empty state

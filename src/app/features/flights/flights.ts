@@ -1,8 +1,9 @@
 import { Component, signal, computed } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { AmadeusService } from '../../core/services/amadeus.service';
-import { FlightOffer, FlightSearchParams, AIRLINE_NAMES, AIRLINE_COLORS } from '../../core/models/flight.model';
+import { TravelpayoutsService, FlightResult } from '../../core/services/travelpayouts.service';
+import { AIRLINE_NAMES, AIRLINE_COLORS } from '../../core/models/flight.model';
 import { Airport, VN_AIRPORTS } from '../../data/airports';
+import { DatePickerComponent } from '../../shared/components/date-picker';
 
 type SortBy = 'price' | 'time' | 'direct';
 
@@ -22,7 +23,7 @@ function todayPlusDays(days: number): string {
 @Component({
   selector: 'app-flights',
   standalone: true,
-  imports: [FormsModule],
+  imports: [FormsModule, DatePickerComponent],
   template: `
     <div class="screen">
 
@@ -31,9 +32,13 @@ function todayPlusDays(days: number): string {
         <div class="header-top">
           <div>
             <h2>Vé máy bay</h2>
-            <p class="subtitle">Giá tham khảo • Amadeus API</p>
+            <p class="subtitle">Giá tham khảo • Đặt vé trên Traveloka</p>
           </div>
-          <span class="header-icon">✈️</span>
+          <span class="header-icon">
+            <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="rgba(255,255,255,0.9)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 16v-2l-8-5V3.5A1.5 1.5 0 0012 2a1.5 1.5 0 00-1.5 1.5V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5l8 2.5z"/>
+            </svg>
+          </span>
         </div>
 
         <div class="search-card">
@@ -43,7 +48,11 @@ function todayPlusDays(days: number): string {
               <span class="pick-label">Điểm đi</span>
               <span class="pick-value">{{ origin().iata }} · {{ origin().city }}</span>
             </button>
-            <button class="swap-btn" (click)="swapRoute()" title="Đổi chiều">⇄</button>
+            <button class="swap-btn" (click)="swapRoute()" title="Đổi chiều">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M7 16V4m0 0L4 7m3-3l3 3"/><path d="M17 8v12m0 0l3-3m-3 3l-3-3"/>
+              </svg>
+            </button>
             <button class="airport-pick" (click)="showPickerFor.set('destination')">
               <span class="pick-label">Điểm đến</span>
               <span class="pick-value">{{ destination().iata }} · {{ destination().city }}</span>
@@ -53,13 +62,12 @@ function todayPlusDays(days: number): string {
           <!-- Date + pax row -->
           <div class="search-row">
             <div class="date-pick">
-              <span class="pick-label">Ngày đi</span>
-              <input
-                type="date"
+              <app-date-picker
+                label="Ngày đi"
                 [value]="departureDate()"
-                (change)="departureDate.set($any($event.target).value)"
                 [min]="minDate"
-              />
+                (valueChange)="departureDate.set($event)"
+              ></app-date-picker>
             </div>
             <div class="pax-pick">
               <span class="pick-label">Hành khách</span>
@@ -72,7 +80,17 @@ function todayPlusDays(days: number): string {
           </div>
 
           <button class="search-btn" (click)="search()" [disabled]="loading()">
-            @if (loading()) { ⏳ Đang tìm... } @else { 🔍 Tìm chuyến bay }
+            @if (loading()) {
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" class="spin-icon">
+                <path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83"/>
+              </svg>
+              Đang tìm...
+            } @else {
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
+              </svg>
+              Tìm chuyến bay
+            }
           </button>
         </div>
       </div>
@@ -98,59 +116,71 @@ function todayPlusDays(days: number): string {
 
         @if (error() && !loading()) {
           <div class="empty-state">
-            <span>⚠️</span>
+            <span class="empty-icon">
+              <svg width="52" height="52" viewBox="0 0 24 24" fill="none" stroke="var(--gray-400)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M21 16v-2l-8-5V3.5A1.5 1.5 0 0012 2a1.5 1.5 0 00-1.5 1.5V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5l8 2.5z"/>
+              </svg>
+            </span>
             <p>{{ error() }}</p>
             <button class="btn" (click)="search()">Thử lại</button>
+            <a class="btn-outline" [href]="travelokaUrl()" target="_blank" rel="noopener">
+              Tìm trên Traveloka ↗
+            </a>
           </div>
         }
 
         @if (hasSearched() && !loading() && !error()) {
           <div class="result-header">
-            <span class="result-count">{{ sortedResults().length }} chuyến bay</span>
+            <span class="result-count">{{ sortedResults().length }} lựa chọn</span>
             <div class="sort-chips">
               <button class="chip" [class.active]="sortBy() === 'price'"  (click)="sortBy.set('price')">Giá thấp</button>
-              <button class="chip" [class.active]="sortBy() === 'time'"   (click)="sortBy.set('time')">Giờ sớm</button>
+              <button class="chip" [class.active]="sortBy() === 'time'"   (click)="sortBy.set('time')">Ngày sớm</button>
               <button class="chip" [class.active]="sortBy() === 'direct'" (click)="sortBy.set('direct')">Bay thẳng</button>
             </div>
           </div>
 
-          @for (offer of sortedResults(); track offer.id) {
-            <div class="flight-card">
-              @let itin = offer.itineraries[0];
-              @let seg  = itin.segments[0];
-              @let code = offer.validatingAirlineCodes[0];
+          @if (isApproxResults()) {
+            <div class="approx-banner">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;margin-right:4px"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg> Không có giá cho ngày {{ formatDate(departureDate()) }} — hiển thị giá rẻ nhất tháng {{ departureDate().substring(5,7) }}/{{ departureDate().substring(0,4) }}
+            </div>
+          }
 
+          @for (f of sortedResults(); track f.id) {
+            <div class="flight-card">
               <div class="card-top">
-                <span class="airline-badge" [style.background]="airlineColor(code)">{{ code }}</span>
-                <span class="airline-name">{{ airlineName(code) }}</span>
-                <span class="price-badge">{{ formatPrice(offer.price.total, offer.price.currency) }}</span>
+                @if (f.airline) {
+                  <span class="airline-badge" [style.background]="airlineColor(f.airline)">{{ f.airline }}</span>
+                  <span class="airline-name">{{ airlineName(f.airline) }}</span>
+                } @else {
+                  <span class="airline-name" style="font-weight:700">{{ formatDate(f.departDate) }}</span>
+                }
+                <span class="price-badge">{{ formatVND(f.priceVND) }}</span>
               </div>
 
               <div class="card-route">
                 <div class="time-col">
-                  <span class="big-time">{{ formatTime(seg.departure.at) }}</span>
-                  <span class="iata-code">{{ seg.departure.iataCode }}</span>
+                  <span class="big-time">{{ f.departureAt || formatDate(f.departDate) }}</span>
+                  <span class="iata-code">{{ f.originCode }}</span>
                 </div>
                 <div class="duration-col">
                   <div class="route-line">
                     <div class="dot"></div>
                     <div class="line"></div>
-                    @if (itin.segments.length > 1) { <div class="stop-dot"></div><div class="line"></div> }
+                    @if (f.stops > 0) { <div class="stop-dot"></div><div class="line"></div> }
                     <div class="dot"></div>
                   </div>
-                  <span class="dur-text">{{ formatDuration(itin.duration) }}</span>
-                  <span class="stops-text">{{ stopsLabel(itin.segments) }}</span>
+                  <span class="dur-text">{{ formatMins(f.durationMinutes) }}</span>
+                  <span class="stops-text">{{ f.stops === 0 ? 'Bay thẳng' : f.stops + ' điểm dừng' }}</span>
                 </div>
                 <div class="time-col">
-                  @let lastSeg = itin.segments[itin.segments.length - 1];
-                  <span class="big-time">{{ formatTime(lastSeg.arrival.at) }}</span>
-                  <span class="iata-code">{{ lastSeg.arrival.iataCode }}</span>
+                  <span class="big-time">{{ f.arrivalAt || '→' }}</span>
+                  <span class="iata-code">{{ f.destCode }}</span>
                 </div>
               </div>
 
               <div class="card-footer">
-                <span class="seats">🪑 Còn {{ offer.numberOfBookableSeats }} chỗ</span>
-                <a class="book-btn" [href]="bookingUrl(offer)" target="_blank" rel="noopener">Đặt vé</a>
+                <span class="disclaimer"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#FF9C00" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;margin-right:3px"><path d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg> Giá tham khảo · Giá thật xem trên Traveloka</span>
+                <a class="book-btn" [href]="f.bookingLink" target="_blank" rel="noopener">Xem trên Traveloka ↗</a>
               </div>
             </div>
           }
@@ -207,7 +237,7 @@ function todayPlusDays(days: number): string {
   `,
   styles: [`
     .flights-header {
-      background: linear-gradient(160deg, #FF385C 0%, #E0314F 100%);
+      background: linear-gradient(160deg, #0F1628 0%, #131726 100%);
       padding: 20px var(--spacing) 24px;
       padding-top: calc(20px + env(safe-area-inset-top));
       flex-shrink: 0;
@@ -221,13 +251,14 @@ function todayPlusDays(days: number): string {
       h2 { color: #fff; font-size: 22px; margin-bottom: 2px; }
     }
     .subtitle { color: rgba(255,255,255,0.75); font-size: 12px; }
-    .header-icon { font-size: 32px; }
+    .header-icon { display: flex; align-items: center; justify-content: center; }
 
     .search-card {
-      background: #fff;
+      background: var(--bg-card);
       border-radius: var(--radius-lg);
       padding: 16px;
       box-shadow: var(--shadow-lg);
+      border: 1px solid rgba(255,255,255,0.08);
       display: flex;
       flex-direction: column;
       gap: 12px;
@@ -277,12 +308,10 @@ function todayPlusDays(days: number): string {
       border: none;
       border-radius: var(--radius-md);
       color: #fff;
-      font-size: 18px;
       cursor: pointer;
       display: flex;
       align-items: center;
       justify-content: center;
-      font-family: monospace;
     }
 
     .search-row {
@@ -301,17 +330,6 @@ function todayPlusDays(days: number): string {
       gap: 4px;
     }
 
-    .date-pick input {
-      background: transparent;
-      border: none;
-      color: var(--gray-900);
-      font-size: 14px;
-      font-weight: 700;
-      font-family: 'Be Vietnam Pro', sans-serif;
-      width: 100%;
-      outline: none;
-      cursor: pointer;
-    }
 
     .pax-ctrl {
       display: flex;
@@ -344,7 +362,7 @@ function todayPlusDays(days: number): string {
       font-size: 15px;
       font-weight: 700;
       cursor: pointer;
-      font-family: 'Be Vietnam Pro', sans-serif;
+      font-family: 'Plus Jakarta Sans', sans-serif;
       width: 100%;
       &:disabled { opacity: 0.7; }
     }
@@ -360,12 +378,12 @@ function todayPlusDays(days: number): string {
     .sort-chips { display: flex; gap: 6px; }
 
     .flight-card {
-      background: #fff;
+      background: var(--bg-card);
       border-radius: var(--radius-lg);
       padding: 16px;
       margin-bottom: 12px;
       box-shadow: var(--shadow-sm);
-      border: 1px solid var(--gray-200);
+      border: 1px solid rgba(255,255,255,0.07);
     }
 
     .skel-card { min-height: 110px; }
@@ -395,10 +413,17 @@ function todayPlusDays(days: number): string {
       flex: 1;
     }
 
+    .date-badge {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--gray-700);
+      flex: 1;
+    }
+
     .price-badge {
       font-size: 16px;
       font-weight: 800;
-      color: var(--primary);
+      color: #FF6B00;
     }
 
     .card-route {
@@ -478,6 +503,14 @@ function todayPlusDays(days: number): string {
       color: var(--gray-400);
     }
 
+    .disclaimer {
+      font-size: 10px;
+      color: var(--gray-400);
+      line-height: 1.4;
+      flex: 1;
+      padding-right: 8px;
+    }
+
     .card-footer {
       display: flex;
       align-items: center;
@@ -501,7 +534,30 @@ function todayPlusDays(days: number): string {
       font-weight: 700;
       cursor: pointer;
       text-decoration: none;
-      font-family: 'Be Vietnam Pro', sans-serif;
+      font-family: 'Plus Jakarta Sans', sans-serif;
+    }
+
+    .approx-banner {
+      background: rgba(255,156,0,0.12);
+      border: 1px solid rgba(255,156,0,0.3);
+      border-radius: var(--radius-md);
+      padding: 10px 14px;
+      font-size: 12px;
+      color: var(--warning);
+      margin-bottom: 8px;
+      line-height: 1.4;
+    }
+
+    .btn-outline {
+      display: inline-block;
+      border: 2px solid var(--primary);
+      color: var(--primary);
+      border-radius: var(--radius-md);
+      padding: 10px 24px;
+      font-size: 14px; font-weight: 700;
+      text-decoration: none;
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      &:hover { background: var(--primary-light); }
     }
 
     // Empty / popular
@@ -524,18 +580,24 @@ function todayPlusDays(days: number): string {
       align-items: center;
       gap: 12px;
       width: 100%;
-      background: #fff;
-      border: 1px solid var(--gray-100);
+      background: var(--bg-card);
+      border: 1px solid rgba(255,255,255,0.07);
       border-radius: var(--radius-md);
       padding: 14px 16px;
       margin-bottom: 10px;
       cursor: pointer;
       text-align: left;
       box-shadow: var(--shadow-sm);
-      font-family: 'Be Vietnam Pro', sans-serif;
+      font-family: 'Plus Jakarta Sans', sans-serif;
     }
 
     .route-emoji { font-size: 22px; }
+
+    @keyframes spin {
+      from { transform: rotate(0deg); }
+      to   { transform: rotate(360deg); }
+    }
+    .spin-icon { animation: spin 1s linear infinite; }
     .route-label { flex: 1; font-size: 14px; font-weight: 600; color: var(--gray-900); }
     .route-arrow { font-size: 20px; color: var(--primary); font-weight: 700; }
 
@@ -554,8 +616,9 @@ function todayPlusDays(days: number): string {
 
     .modal-sheet {
       width: 100%;
-      background: #fff;
+      background: var(--bg-card);
       border-radius: 20px 20px 0 0;
+      border-top: 1px solid rgba(255,255,255,0.08);
       max-height: 80vh;
       display: flex;
       flex-direction: column;
@@ -595,7 +658,7 @@ function todayPlusDays(days: number): string {
       border-radius: var(--radius-md);
       padding: 10px 14px;
       font-size: 14px;
-      font-family: 'Be Vietnam Pro', sans-serif;
+      font-family: 'Plus Jakarta Sans', sans-serif;
       outline: none;
     }
 
@@ -615,7 +678,7 @@ function todayPlusDays(days: number): string {
       border: none;
       cursor: pointer;
       text-align: left;
-      font-family: 'Be Vietnam Pro', sans-serif;
+      font-family: 'Plus Jakarta Sans', sans-serif;
       border-bottom: 1px solid var(--gray-200);
       &:hover { background: var(--gray-100); }
     }
@@ -637,7 +700,7 @@ export class FlightsComponent {
   destination = signal<Airport>(VN_AIRPORTS[1]);
   departureDate = signal(todayPlusDays(7));
   adults      = signal(1);
-  results     = signal<FlightOffer[]>([]);
+  results     = signal<FlightResult[]>([]);
   loading     = signal(false);
   error       = signal('');
   hasSearched = signal(false);
@@ -648,18 +711,13 @@ export class FlightsComponent {
   sortedResults = computed(() => {
     const list = [...this.results()];
     switch (this.sortBy()) {
-      case 'price':
-        return list.sort((a, b) => Number(a.price.total) - Number(b.price.total));
-      case 'time':
-        return list.sort((a, b) => {
-          const ta = a.itineraries[0].segments[0].departure.at;
-          const tb = b.itineraries[0].segments[0].departure.at;
-          return ta.localeCompare(tb);
-        });
-      case 'direct':
-        return list.sort((a, b) => a.itineraries[0].segments.length - b.itineraries[0].segments.length);
+      case 'price':  return list.sort((a, b) => a.priceVND - b.priceVND);
+      case 'time':   return list.sort((a, b) => (a.departureAt || a.departDate).localeCompare(b.departureAt || b.departDate));
+      case 'direct': return list.sort((a, b) => a.stops - b.stops);
     }
   });
+
+  isApproxResults = computed(() => this.results().length > 0 && this.results()[0].isApprox);
 
   filteredAirports = computed(() => {
     const q = this.pickerSearch().toLowerCase().trim();
@@ -671,7 +729,7 @@ export class FlightsComponent {
     );
   });
 
-  constructor(private amadeusService: AmadeusService) {}
+  constructor(private tpService: TravelpayoutsService) {}
 
   swapRoute() {
     const o = this.origin();
@@ -699,25 +757,22 @@ export class FlightsComponent {
       this.error.set('Điểm đi và điểm đến không được trùng nhau.');
       return;
     }
-
-    // Xóa kết quả cũ ngay lập tức để user thấy loading state
     this.results.set([]);
     this.loading.set(true);
     this.error.set('');
     this.hasSearched.set(true);
 
-    const params: FlightSearchParams = {
-      origin: this.origin().iata,
-      destination: this.destination().iata,
-      departureDate: this.departureDate(),
-      adults: this.adults(),
-    };
-
-    this.amadeusService.searchFlights(params).subscribe({
-      next: offers => {
-        this.results.set(offers);
+    this.tpService.searchFlights(
+      this.origin().iata,
+      this.destination().iata,
+      this.departureDate(),
+    ).subscribe({
+      next: results => {
+        this.results.set(results);
         this.loading.set(false);
-        if (offers.length === 0) this.error.set('Không tìm thấy chuyến bay phù hợp.');
+        if (results.length === 0) {
+          this.error.set('Không tìm thấy chuyến bay. Thử ngày khác hoặc tuyến khác.');
+        }
       },
       error: () => {
         this.error.set('Không thể tải dữ liệu. Thử lại sau.');
@@ -742,39 +797,28 @@ export class FlightsComponent {
     return AIRLINE_COLORS[code] ?? '#555';
   }
 
-  formatPrice(total: string, currency: string): string {
-    const num = parseFloat(total);
-    if (currency === 'VND' || num > 100000) {
-      return num.toLocaleString('vi-VN') + 'đ';
-    }
-    // USD → VND
-    return (num * 25000).toLocaleString('vi-VN') + 'đ';
+  formatVND(n: number): string {
+    return n.toLocaleString('vi-VN') + 'đ';
   }
 
-  formatDuration(iso: string): string {
-    const match = iso.match(/PT(?:(\d+)H)?(?:(\d+)M)?/);
-    if (!match) return iso;
-    const h = match[1] ? `${match[1]}h ` : '';
-    const m = match[2] ? `${match[2]}p` : '';
-    return (h + m).trim();
+  formatMins(mins: number): string {
+    const h = Math.floor(mins / 60);
+    const m = mins % 60;
+    return h ? `${h}h ${m}p` : `${m}p`;
   }
 
-  formatTime(isoDatetime: string): string {
-    if (!isoDatetime) return '--:--';
-    const t = isoDatetime.split('T')[1] ?? '';
-    return t.substring(0, 5);
+  formatDate(d: string): string {
+    if (!d) return '';
+    const [, m, day] = d.split('-');
+    return `${day}/${m}`;
   }
 
-  stopsLabel(segments: any[]): string {
-    if (segments.length === 1) return 'Bay thẳng';
-    return `${segments.length - 1} điểm dừng`;
+  travelokaUrl(): string {
+    return this.tpService.travelokaUrl(
+      this.origin().iata,
+      this.destination().iata,
+      this.departureDate(),
+    );
   }
 
-  bookingUrl(offer: FlightOffer): string {
-    const itin = offer.itineraries[0];
-    const seg  = itin.segments[0];
-    const last = itin.segments[itin.segments.length - 1];
-    const date = seg.departure.at.split('T')[0];
-    return `https://www.google.com/flights?hl=vi#flt=${seg.departure.iataCode}.${last.arrival.iataCode}.${date};c:VND;e:1;sd:1;t:f`;
-  }
 }

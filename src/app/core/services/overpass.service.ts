@@ -12,18 +12,6 @@ interface OverpassElement {
   tags?: Record<string, string>;
 }
 
-// Fallback: danh sách địa điểm mock cho Hà Nội khi Overpass không phản hồi
-const MOCK_HANOI: Place[] = [
-  { id: 'mock_1', name: 'Hồ Hoàn Kiếm', category: 'attraction', lat: 21.0285, lng: 105.8542, address: 'Quận Hoàn Kiếm, Hà Nội', source: 'overpass' },
-  { id: 'mock_2', name: 'Phở Thìn', category: 'restaurant', lat: 21.0294, lng: 105.8529, address: '13 Lò Đúc, Hai Bà Trưng, Hà Nội', source: 'overpass' },
-  { id: 'mock_3', name: 'Cà Phê Giảng', category: 'cafe', lat: 21.0348, lng: 105.8508, address: '39 Nguyễn Hữu Huân, Hoàn Kiếm, Hà Nội', source: 'overpass' },
-  { id: 'mock_4', name: 'Văn Miếu - Quốc Tử Giám', category: 'attraction', lat: 21.0277, lng: 105.8355, address: '58 Quốc Tử Giám, Đống Đa, Hà Nội', source: 'overpass' },
-  { id: 'mock_5', name: 'Chợ Đồng Xuân', category: 'shopping', lat: 21.0381, lng: 105.8464, address: 'Phố Đồng Xuân, Hoàn Kiếm, Hà Nội', source: 'overpass' },
-  { id: 'mock_6', name: 'Lăng Chủ tịch Hồ Chí Minh', category: 'attraction', lat: 21.0369, lng: 105.8352, address: 'Quận Ba Đình, Hà Nội', source: 'overpass' },
-  { id: 'mock_7', name: 'Bún Bò Nam Bộ', category: 'restaurant', lat: 21.0320, lng: 105.8491, address: '67 Hàng Điếu, Hoàn Kiếm, Hà Nội', source: 'overpass' },
-  { id: 'mock_8', name: 'The Note Coffee', category: 'cafe', lat: 21.0349, lng: 105.8513, address: '64 Lương Văn Can, Hoàn Kiếm, Hà Nội', source: 'overpass' },
-];
-
 const ENDPOINTS = [
   'https://overpass-api.de/api/interpreter',
   'https://overpass.kumi.systems/api/interpreter',
@@ -41,32 +29,15 @@ export class OverpassService {
     // Thử endpoint đầu tiên
     return this.http.post<{ elements: OverpassElement[] }>(ENDPOINTS[0], body, { headers }).pipe(
       timeout(12000),
-      map(res => {
-        const places = this.parseElements(res?.elements ?? []);
-        // Nếu API trả về nhưng không có kết quả nào, dùng mock
-        return places.length > 0 ? places : this.getMockFallback(lat, lng);
-      }),
+      map(res => this.parseElements(res?.elements ?? [])),
       catchError(() =>
-        // Thử endpoint backup
         this.http.post<{ elements: OverpassElement[] }>(ENDPOINTS[1], body, { headers }).pipe(
           timeout(10000),
-          map(res => {
-            const places = this.parseElements(res?.elements ?? []);
-            return places.length > 0 ? places : this.getMockFallback(lat, lng);
-          }),
-          catchError(() => of(this.getMockFallback(lat, lng)))
+          map(res => this.parseElements(res?.elements ?? [])),
+          catchError(() => of([] as Place[]))
         )
       )
     );
-  }
-
-  private getMockFallback(lat: number, lng: number): Place[] {
-    // Offset mock coords một chút so với vị trí hiện tại
-    return MOCK_HANOI.map((p, i) => ({
-      ...p,
-      lat: lat + (p.lat - 21.0285) + (Math.floor(i / 4) * 0.001),
-      lng: lng + (p.lng - 105.8542) + ((i % 4) * 0.001),
-    }));
   }
 
   private buildQuery(lat: number, lng: number, radius: number, category: string): string {

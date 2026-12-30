@@ -9,6 +9,8 @@ dist/
 .env
 .env.*
 !.env.example
+src/environments/environment.ts
+src/environments/environment.prod.ts
 
 # IDE
 .idea/

@@ -1,0 +1,11 @@
+{
+  "/tp-api": {
+    "target": "https://api.travelpayouts.com",
+    "secure": true,
+    "changeOrigin": true,
+    "pathRewrite": {
+      "^/tp-api": ""
+    },
+    "logLevel": "debug"
+  }
+}
