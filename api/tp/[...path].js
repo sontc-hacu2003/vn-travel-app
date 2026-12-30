@@ -1,4 +1,4 @@
-export default async function handler(req, res) {
+module.exports = async function handler(req, res) {
   const { path, ...queryParams } = req.query;
   const token = process.env.TRAVELPAYOUTS_TOKEN || '';
 
@@ -10,14 +10,21 @@ export default async function handler(req, res) {
   });
   targetUrl.searchParams.set('token', token);
 
+  res.setHeader('Access-Control-Allow-Origin', '*');
+  res.setHeader('Access-Control-Allow-Methods', 'GET, OPTIONS');
+
+  if (req.method === 'OPTIONS') {
+    res.status(200).end();
+    return;
+  }
+
   try {
     const response = await fetch(targetUrl.toString(), {
       headers: { 'Accept': 'application/json' },
     });
     const data = await response.json();
-    res.setHeader('Access-Control-Allow-Origin', '*');
     res.status(response.status).json(data);
   } catch (err) {
-    res.status(500).json({ error: 'Proxy error' });
+    res.status(500).json({ error: 'Proxy error', detail: String(err) });
   }
-}
+};
